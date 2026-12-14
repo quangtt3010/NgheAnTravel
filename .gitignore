@@ -1,0 +1,17 @@
+# Database runtime — không đẩy lên GitHub (chứa đơn đặt tour thật)
+backend/nghean.db
+backend/*.db-journal
+backend/*.db-wal
+backend/*.db-shm
+
+# Môi trường / secrets
+.env
+.env.*
+
+# Hệ điều hành & trình soạn thảo
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+node_modules/

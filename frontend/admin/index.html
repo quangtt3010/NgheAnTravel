@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản trị — NgheAnTravel</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/style-v7.css">
+<style>
+  .admin-wrap{max-width:1000px;margin:0 auto;padding:28px 20px 60px}
+  .stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0 26px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+  .stat strong{display:block;font-size:1.8rem;color:var(--accent)}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:.95rem;vertical-align:top}
+  th{background:#eef7f0}
+  .badge{padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:700}
+  .b-pending{background:#fff3d6}.b-confirmed{background:#d9f2e3}.b-done{background:#e2e8f0}.b-cancelled{background:#fbd9d9;text-decoration:line-through}
+  .row-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .row-actions button{padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+  .login-card{max-width:380px;margin:70px auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px}
+  .login-card label{display:flex;flex-direction:column;gap:6px;font-weight:600;margin-bottom:12px}
+  .login-card input{padding:11px 12px;border:1px solid var(--line);border-radius:12px;font:inherit}
+  .hidden{display:none!important}
+  .top-admin{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+</style>
+</head>
+<body>
+<div id="login-view" class="login-card">
+  <h2>🔐 Đăng nhập quản trị</h2>
+  <p style="color:var(--muted)">Mặc định demo: <code>admin</code> / <code>nghean123</code><br>Đổi mật khẩu bằng biến môi trường <code>ADMIN_PASS</code> trước khi chạy.</p>
+  <form id="loginForm">
+    <label>Tài khoản<input id="u" required autocomplete="username"></label>
+    <label>Mật khẩu<input id="pw" type="password" required autocomplete="current-password"></label>
+    <button class="button" type="submit" style="border:0;width:100%">Đăng nhập</button>
+    <p id="login-result" class="result" role="status"></p>
+  </form>
+  <p><a href="../index.html">← Về trang du lịch</a></p>
+</div>
+
+<div id="admin-view" class="admin-wrap hidden">
+  <div class="top-admin">
+    <h1 style="font-size:1.7rem;margin:0">Quản trị NgheAnTravel</h1>
+    <span><a href="../index.html">Trang du lịch</a> • <button id="logout" class="button small" style="cursor:pointer">Đăng xuất</button></span>
+  </div>
+  <div class="stat-row">
+    <div class="stat"><strong id="s-bookings">–</strong>Tổng đơn đặt tour</div>
+    <div class="stat"><strong id="s-pending">–</strong>Đơn chờ xác nhận</div>
+    <div class="stat"><strong id="s-messages">–</strong>Tin nhắn liên hệ</div>
+  </div>
+
+  <h2>Đơn đặt tour</h2>
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>Khách</th><th>Điểm đến</th><th>Ngày đi / số khách</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+    <tbody id="bookings-body"><tr><td colspan="5">Đang tải…</td></tr></tbody>
+  </table></div>
+
+  <h2 style="margin-top:36px">Tin nhắn liên hệ</h2>
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>Người gửi</th><th>Nội dung</th><th>Thời gian</th><th></th></tr></thead>
+    <tbody id="messages-body"><tr><td colspan="4">Đang tải…</td></tr></tbody>
+  </table></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

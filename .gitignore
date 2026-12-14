@@ -8,6 +8,10 @@ backend/*.db-shm
 .env
 .env.*
 
+# Frontend build output (sinh bằng npm run build — không commit bản build)
+frontend/dist/
+*.tsbuildinfo
+
 # Hệ điều hành & trình soạn thảo
 .DS_Store
 Thumbs.db

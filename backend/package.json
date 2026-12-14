@@ -1,11 +1,13 @@
 {
-  "name": "projectnghean",
+  "name": "nghean-travel-backend",
   "version": "1.0.0",
-  "description": "Web du lịch Nghệ An — frontend tĩnh + backend Node.js thuần (không phụ thuộc ngoài)",
+  "private": true,
+  "description": "Backend NgheAnTravel — Node.js thuần (node:sqlite tích hợp, không cần npm install phía server)",
+  "main": "server.js",
   "scripts": {
-    "start": "node server/server.js",
-    "check": "node --check server/server.js && node --check server/data.js && node --check server/store.js && node --check assets/app.js"
+    "start": "node server.js",
+    "test": "node test.js",
+    "check": "node --check server.js && node --check test.js"
   },
-  "engines": { "node": ">=18" },
-  "private": true
+  "engines": { "node": ">=22" }
 }

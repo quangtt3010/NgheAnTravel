@@ -1,28 +1,45 @@
-# NgheAnTravel — Web du lịch Nghệ An (Full-stack, tách frontend/backend)
+# NgheAnTravel — Web du lịch Nghệ An (Full-stack)
 
 ```
 NgheAnTravel/
-├── frontend/         Giao diện tĩnh (index.html, assets/, admin/)
-├── backend/          server.js — 1 file duy nhất: REST API + SQLite + auth admin
-│                     nghean.db — database (tự sinh)
+├── frontend/         React + TypeScript (Vite) — src/, public/fonts, dist/ (build)
+├── backend/          server.js — REST API + SQLite + auth admin (phục vụ cả bản build)
+│                     nghean.db — database (tự sinh, KHÔNG commit)
 └── HUONG-DAN-CHAY.md ← Cách chạy chi tiết, đọc file này trước
 ```
 
-## Chạy nhanh
+## Chạy production (1 lệnh duy nhất sau khi build)
 
-1. Backend (PowerShell):
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run build        # sinh frontend/dist/
+
+cd ..\backend
+node server.js           # http://localhost:3000  (trang chủ + /admin + API cùng cổng)
+```
+
+## Chạy phát triển (hot-reload)
+
+Terminal 1 — backend:
 
 ```powershell
 cd backend
-node server.js
-# → http://localhost:3000
+node server.js           # cổng 3000
 ```
 
-2. Frontend: mở `frontend\index.html` bằng trình duyệt (tự gọi API sang cổng 3000).
-   Muốn chạy máy chủ tĩnh riêng ở cổng 5173 thì xem `HUONG-DAN-CHAY.md`.
+Terminal 2 — frontend Vite:
 
-3. Admin: mở `frontend\admin\index.html`, đăng nhập mặc định `admin` / `nghean123`
-   (đổi mật khẩu thật bằng biến môi trường `ADMIN_PASS` trước khi chạy thật).
+```powershell
+cd frontend
+npm.cmd install          # lần đầu
+npm.cmd run dev          # http://localhost:5173 (proxy /api -> 3000)
+```
 
-Yêu cầu: Node.js >= 22 (`node:sqlite` tích hợp sẵn — không cần `npm install`).
+Admin: mở `http://localhost:3000/admin` (hoặc `:5173/admin` khi đang dev), đăng nhập
+mặc định `admin` / `nghean123` (đổi bằng biến môi trường `ADMIN_PASS` trước khi chạy thật).
+
+Yêu cầu: Node.js >= 22 (`node:sqlite` tích hợp sẵn cho backend). Frontend dùng
+React 19 + TypeScript + Vite, các package nằm ở `frontend/package.json`.
+
 Chi tiết lệnh, API và xử lý lỗi: xem **HUONG-DAN-CHAY.md**.

@@ -251,14 +251,49 @@ async function handleApi(req, res, url) {
   return sendJson(res, 404, { error: 'API không tồn tại', path: p });
 }
 
+// ---------- Phục vụ frontend build (Vite dist) + SPA fallback ----------
+const FRONTEND_DIST = process.env.FRONTEND_DIST || path.join(__dirname, '..', 'frontend', 'dist');
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp', '.woff2': 'font/woff2', '.ico': 'image/x-icon',
+};
+function serveFile(res, file) {
+  const ext = path.extname(file).toLowerCase();
+  res.writeHead(200, {
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
+  });
+  fs.createReadStream(file).pipe(res);
+}
+function serveFrontend(req, res, pathname) {
+  const root = path.resolve(FRONTEND_DIST);
+  const decoded = (() => { try { return decodeURIComponent(pathname); } catch { return pathname; } })();
+  const rel = decoded.replace(/^\/+/, '');
+  let target = path.join(root, rel);
+  if (!target.startsWith(root + path.sep) && target !== root) return false;
+  try {
+    const st = fs.statSync(target);
+    if (st.isFile()) { serveFile(res, target); return true; }
+  } catch {}
+  const index = path.join(root, 'index.html');
+  if (fs.existsSync(index)) { serveFile(res, index); return true; }
+  return false;
+}
+
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
   if (req.method === 'OPTIONS') return sendJson(res, 204, {});
   try {
-    if (url.pathname === '/') return sendJson(res, 200, { service: 'NgheAnTravel backend', hint: 'API tại /api/destinations — frontend nằm ở thư mục ../frontend', endpoints: ['/api/health', '/api/destinations', '/api/foods', '/api/itineraries', '/api/regions', '/api/bookings', '/api/messages', '/api/admin/login'] });
     if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
-    else sendJson(res, 404, { error: 'Backend này chỉ phục vụ API. Mở frontend/index.html để xem web.' });
-  } catch (e) { console.error(e); sendJson(res, 500, { error: 'Lỗi máy chủ nội bộ' }); }
+    else if (url.pathname === '/health' || url.pathname === '/api/health') return sendJson(res, 200, { ok: true, service: 'NgheAnTravel backend', time: new Date().toISOString() });
+    else if (req.method === 'GET' && serveFrontend(req, res, url.pathname)) return;
+    else if (url.pathname === '/') return sendJson(res, 200, { service: 'NgheAnTravel backend', hint: 'Chua co ban build frontend. Chay: cd frontend && npm run build (hoac npm run dev cho moi truong phat trien).', endpoints: ['/api/health', '/api/destinations', '/api/foods', '/api/itineraries', '/api/regions', '/api/bookings', '/api/messages', '/api/admin/login'] });
+    else sendJson(res, 404, { error: 'Khong tim thay tai nguyen', path: url.pathname });
+  } catch (e) { console.error(e); sendJson(res, 500, { error: 'Loi may chu noi bo' }); }
 });
 
 server.listen(PORT, () => {

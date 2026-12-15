@@ -1,5 +1,17 @@
 import type { Booking, BookingStatus, ContactMessage, Destination } from './domain';
 
+export type WouldReturn = 'yes' | 'maybe' | 'no';
+
+export interface FeedbackPayload {
+  name: string;
+  email: string;
+  destinationId: string;
+  rating: number;
+  travelDate: string;
+  wouldReturn: WouldReturn;
+  message: string;
+}
+
 export interface BookingPayload {
   name: string;
   email: string;
@@ -19,6 +31,7 @@ export interface ContactPayload {
 export interface AdminStats {
   bookings: number;
   messages: number;
+  feedback?: number;
   pending: number;
 }
 

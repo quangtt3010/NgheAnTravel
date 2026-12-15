@@ -7,7 +7,7 @@ export const NAV_LINKS: ReadonlyArray<{ href: string; label: string }> = [
   { href: '#am-thuc', label: 'Ăn uống' },
   { href: '#kinh-nghiem', label: 'Nhớ mang theo' },
   { href: '#ban-do', label: 'Bản đồ' },
-  { href: '#booking', label: 'Đặt chỗ' },
+  { href: '#booking', label: 'Góp ý' },
 ];
 
 export const CHECKLIST: ReadonlyArray<ChecklistGroup> = [

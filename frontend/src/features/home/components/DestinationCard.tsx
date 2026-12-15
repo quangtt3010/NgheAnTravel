@@ -1,4 +1,5 @@
 import type { Destination } from '../../../types';
+import { DESTINATION_IMAGES } from '../../../data/images';
 import { formatDuration, formatPrice } from '../../../utils/format';
 
 interface DestinationCardProps {
@@ -16,11 +17,21 @@ export default function DestinationCard({
   onBook,
   onShowMap,
 }: DestinationCardProps) {
+  const image = DESTINATION_IMAGES[d.id];
   return (
     <article className={`dest-item${isSelected ? ' is-selected' : ''}`} data-dest={d.id}>
-      <div className="dest-thumb" aria-hidden="true">
-        {d.icon}
-      </div>
+      <figure className="dest-figure">
+        {image ? (
+          <>
+            <img className="dest-thumb" src={image.src} alt={image.alt} loading="lazy" />
+            <figcaption>{image.credit}</figcaption>
+          </>
+        ) : (
+          <div className="dest-thumb dest-thumb-emoji" aria-hidden="true">
+            {d.icon}
+          </div>
+        )}
+      </figure>
       <div>
         <p className="dest-meta">
           {String(index + 1).padStart(2, '0')} · {d.region} · {d.category} · {d.duration}
@@ -62,10 +73,10 @@ export default function DestinationCard({
         </p>
         <p>
           <strong>Điểm biên tập:</strong> {d.rating}/5{' '}
-          <small>({d.ratingBasis || 'điểm biên tập của NgheAnTravel'})</small>
+          <small>{d.ratingBasis || 'điểm biên tập của NgheAnTravel'}</small>
         </p>
         <button type="button" className="btn small" onClick={() => onBook(d.id)}>
-          Đặt điểm đến này ↓
+          Góp ý về điểm này ↓
         </button>{' '}
         <button type="button" className="btn small ghost" onClick={() => onShowMap(d.id)}>
           Xem trên bản đồ

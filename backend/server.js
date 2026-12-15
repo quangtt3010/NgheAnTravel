@@ -55,7 +55,7 @@ const SOURCES = [
 // Nguồn gốc điểm số & giá: ghi rõ để người đọc không hiểu nhầm là đánh giá của khách hàng.
 const DATA_UPDATED_AT = '12/2026';
 destinations.forEach(d => {
-  d.ratingBasis = 'điểm biên tập NgheAnTravel, cập nhật ' + DATA_UPDATED_AT + ' (chưa khảo sát khách)';
+  d.ratingBasis = 'điểm biên tập NgheAnTravel, cập nhật ' + DATA_UPDATED_AT + ' — điểm này do NgheAnTravel tự chấm để xếp thứ tự ưu tiên, chưa phải đánh giá của khách';
   d.priceUpdatedAt = DATA_UPDATED_AT;
   d.priceNote = d.priceFrom
     ? 'Ước lượng tối thiểu của biên tập cho tour có hướng dẫn/thuyền — CHƯA phải bảng giá niêm yết; đơn vị tổ chức xác nhận lại trước khi đặt'
@@ -93,10 +93,16 @@ CREATE TABLE IF NOT EXISTS bookings (
 );
 CREATE TABLE IF NOT EXISTS messages (
   id TEXT PRIMARY KEY, created_at TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, message TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS feedback (
+  id TEXT PRIMARY KEY, created_at TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL,
+  destination_id TEXT NOT NULL, rating INTEGER NOT NULL, travel_date TEXT DEFAULT '',
+  would_return TEXT DEFAULT 'maybe', message TEXT NOT NULL
 );`);
 const uid = (p) => p + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
 const rowBooking = (r) => r && ({ id: r.id, createdAt: r.created_at, status: r.status, name: r.name, email: r.email, phone: r.phone, destinationId: r.destination_id, date: r.date, guests: r.guests, note: r.note });
 const rowMessage = (r) => r && ({ id: r.id, createdAt: r.created_at, name: r.name, email: r.email, message: r.message });
+const rowFeedback = (r) => r && ({ id: r.id, createdAt: r.created_at, name: r.name, email: r.email, destinationId: r.destination_id, rating: r.rating, travelDate: r.travel_date, wouldReturn: r.would_return, message: r.message });
 const store = {
   listBookings: () => db.prepare('SELECT * FROM bookings ORDER BY created_at DESC').all().map(rowBooking),
   addBooking: (b) => {
@@ -110,7 +116,10 @@ const store = {
   listMessages: () => db.prepare('SELECT * FROM messages ORDER BY created_at DESC').all().map(rowMessage),
   addMessage: (m) => { const rec = { id: uid('ms'), createdAt: new Date().toISOString(), ...m }; db.prepare('INSERT INTO messages (id,created_at,name,email,message) VALUES (?,?,?,?,?)').run(rec.id, rec.createdAt, rec.name, rec.email, rec.message); return rec; },
   deleteMessage: (id) => db.prepare('DELETE FROM messages WHERE id=?').run(id).changes > 0,
-  stats: () => ({ bookings: db.prepare('SELECT COUNT(*) c FROM bookings').get().c, messages: db.prepare('SELECT COUNT(*) c FROM messages').get().c, pending: db.prepare("SELECT COUNT(*) c FROM bookings WHERE status='pending'").get().c }),
+  listFeedback: () => db.prepare('SELECT * FROM feedback ORDER BY created_at DESC').all().map(rowFeedback),
+  addFeedback: (f) => { const rec = { id: uid('fb'), createdAt: new Date().toISOString(), ...f }; db.prepare('INSERT INTO feedback (id,created_at,name,email,destination_id,rating,travel_date,would_return,message) VALUES (?,?,?,?,?,?,?,?,?)').run(rec.id, rec.createdAt, rec.name, rec.email, rec.destinationId, rec.rating, rec.travelDate, rec.wouldReturn, rec.message); return rec; },
+  deleteFeedback: (id) => db.prepare('DELETE FROM feedback WHERE id=?').run(id).changes > 0,
+  stats: () => ({ bookings: db.prepare('SELECT COUNT(*) c FROM bookings').get().c, messages: db.prepare('SELECT COUNT(*) c FROM messages').get().c, feedback: db.prepare('SELECT COUNT(*) c FROM feedback').get().c, pending: db.prepare("SELECT COUNT(*) c FROM bookings WHERE status='pending'").get().c }),
 };
 
 // ---------- Auth admin (token HMAC, sống 8 giờ) ----------
@@ -158,6 +167,8 @@ const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s || '');
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 const isFutureOrToday = (s) => isDate(s) && s >= new Date().toISOString().slice(0, 10);
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
+const stripTags = (v) => String(v ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+const isMonth = (s) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s || '');
 const loginAttempts = new Map(); // ip -> {fails, firstAt} (bộ nhớ tiến trình, đủ cho demo)
 
 // ---------- API ----------
@@ -206,6 +217,7 @@ async function handleApi(req, res, url) {
     if (p === '/api/admin/stats') return sendJson(res, 200, store.stats());
     if (p === '/api/admin/bookings') return sendJson(res, 200, { data: store.listBookings() });
     if (p === '/api/admin/messages') return sendJson(res, 200, { data: store.listMessages() });
+    if (p === '/api/admin/feedback') return sendJson(res, 200, { data: store.listFeedback() });
     const mb = p.match(/^\/api\/admin\/bookings\/([^/]+)$/);
     if (mb && req.method === 'PATCH') {
       const { status } = await readBody(req);
@@ -216,13 +228,15 @@ async function handleApi(req, res, url) {
     if (mb && req.method === 'DELETE') return store.deleteBooking(mb[1]) ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: 'Không tìm thấy đơn' });
     const mm = p.match(/^\/api\/admin\/messages\/([^/]+)$/);
     if (mm && req.method === 'DELETE') return store.deleteMessage(mm[1]) ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: 'Không tìm thấy tin nhắn' });
+    const mf = p.match(/^\/api\/admin\/feedback\/([^/]+)$/);
+    if (mf && req.method === 'DELETE') return store.deleteFeedback(mf[1]) ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: 'Không tìm thấy góp ý' });
     return sendJson(res, 404, { error: 'API admin không tồn tại' });
   }
 
   if (p === '/api/bookings' && req.method === 'POST') {
     const b = await readBody(req);
     const errors = [];
-    const name = clean(b.name, 100), email = clean(b.email, 200), phone = clean(b.phone, 20), note = clean(b.note, 500);
+    const name = stripTags(clean(b.name, 100)), email = clean(b.email, 200), phone = clean(b.phone, 20), note = stripTags(clean(b.note, 500));
     if (name.length < 2) errors.push('Tên không hợp lệ');
     if (!isEmail(email)) errors.push('Email không hợp lệ');
     if (phone && !/^[0-9+\s.()-]{6,20}$/.test(phone)) errors.push('Số điện thoại không hợp lệ');
@@ -239,13 +253,31 @@ async function handleApi(req, res, url) {
   if (p === '/api/messages' && req.method === 'POST') {
     const m = await readBody(req);
     const errors = [];
-    const mName = clean(m.name, 100), mEmail = clean(m.email, 200), mText = clean(m.message, 2000);
+    const mName = stripTags(clean(m.name, 100)), mEmail = clean(m.email, 200), mText = stripTags(clean(m.message, 2000));
     if (mName.length < 2) errors.push('Tên không hợp lệ');
     if (!isEmail(mEmail)) errors.push('Email không hợp lệ');
     if (mText.length < 5) errors.push('Nội dung tối thiểu 5 ký tự');
     if (errors.length) return sendJson(res, 400, { error: 'Dữ liệu không hợp lệ', errors });
     const saved = store.addMessage({ name: mName, email: mEmail, message: mText });
     return sendJson(res, 201, { ok: true, message: 'Đã gửi liên hệ.', contact: saved });
+  }
+
+  if (p === '/api/feedback' && req.method === 'POST') {
+    const f = await readBody(req);
+    const errors = [];
+    const fbName = stripTags(clean(f.name, 100)), fbEmail = clean(f.email, 200), fbText = stripTags(clean(f.message, 2000));
+    const fbTravelDate = clean(f.travelDate, 10);
+    if (fbName.length < 2) errors.push('Tên không hợp lệ');
+    if (!isEmail(fbEmail)) errors.push('Email không hợp lệ');
+    if (!destinations.some(d => d.id === f.destinationId)) errors.push('Điểm đến không tồn tại');
+    const fbRating = Number(f.rating);
+    if (!Number.isInteger(fbRating) || fbRating < 1 || fbRating > 5) errors.push('Điểm trải nghiệm phải từ 1 đến 5 sao');
+    if (fbTravelDate && !isMonth(fbTravelDate)) errors.push('Thời gian đi phải đúng định dạng YYYY-MM (tháng từ 01 đến 12)');
+    if (!['yes', 'maybe', 'no'].includes(f.wouldReturn)) errors.push('Mức độ muốn quay lại không hợp lệ');
+    if (fbText.length < 10) errors.push('Góp ý tối thiểu 10 ký tự để biên tập dễ đối chiếu');
+    if (errors.length) return sendJson(res, 400, { error: 'Dữ liệu không hợp lệ', errors });
+    const saved = store.addFeedback({ name: fbName, email: fbEmail, destinationId: f.destinationId, rating: fbRating, travelDate: fbTravelDate, wouldReturn: f.wouldReturn, message: fbText });
+    return sendJson(res, 201, { ok: true, message: 'Đã gửi góp ý. Cảm ơn bạn đã chia sẻ trải nghiệm thật — biên tập sẽ đối chiếu và bổ sung vào sổ tay.', contact: saved });
   }
 
   return sendJson(res, 404, { error: 'API không tồn tại', path: p });

@@ -7,6 +7,7 @@ import type {
   ContactMessage,
   ContactPayload,
   Destination,
+  FeedbackPayload,
   Food,
   ItineraryDay,
 } from '../types';
@@ -89,6 +90,11 @@ export const createBooking = (payload: BookingPayload): Promise<{ ok: true; mess
 export const createMessage = (payload: ContactPayload): Promise<{ ok: true; message: string; contact: ContactMessage }> =>
   request('/api/messages', json(payload));
 
+export const createFeedback = (
+  payload: FeedbackPayload,
+): Promise<{ ok: true; message: string; contact: ContactMessage }> =>
+  request('/api/feedback', json(payload));
+
 // ---------- Admin ----------
 const TOKEN_KEY = 'nghean_admin_token';
 
@@ -124,6 +130,12 @@ export const fetchAdminBookings = async (): Promise<Booking[]> =>
 
 export const fetchAdminMessages = async (): Promise<ContactMessage[]> =>
   (await adminRequest<{ data: ContactMessage[] }>('/api/admin/messages')).data;
+
+export const fetchAdminFeedback = async (): Promise<ContactMessage[]> =>
+  (await adminRequest<{ data: ContactMessage[] }>('/api/admin/feedback')).data;
+
+export const deleteAdminFeedback = (id: string): Promise<{ ok: true }> =>
+  adminRequest(`/api/admin/feedback/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
 export const updateBookingStatus = (id: string, status: BookingStatus): Promise<Booking> =>
   adminRequest<Booking>(`/api/admin/bookings/${encodeURIComponent(id)}`, {

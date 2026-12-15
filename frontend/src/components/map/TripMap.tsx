@@ -23,12 +23,36 @@ function escapeHtml(value: string): string {
   }[c] ?? c));
 }
 
+const SHORT_PIN_NAMES: Record<string, string> = {
+  'cua-lo': 'Cửa Lò',
+  'lan-chau': 'Lan Châu',
+  'kim-lien': 'Kim Liên',
+  'pu-mat': 'Pù Mát',
+  'con-cuong': 'Con Cuông',
+  'quynh-luu': 'Quỳnh Lưu',
+};
+
+// Hướng nhãn theo từng điểm để tránh đè lên nhãn địa danh của bản đồ nền
+// (đặc biệt là cụm Vinh — Cửa Lò — Kim Liên) và tránh chồng nhau giữa các ghim.
+type PinDirection = 'right' | 'left' | 'top' | 'bottom';
+const PIN_DIRECTIONS: Record<string, PinDirection> = {
+  'cua-lo': 'right',
+  'lan-chau': 'top',
+  'kim-lien': 'left',
+  'pu-mat': 'right',
+  'con-cuong': 'bottom',
+  'quynh-luu': 'top',
+};
+
 function pinIcon(d: Destination, narrow: boolean): L.DivIcon {
+  const label = SHORT_PIN_NAMES[d.id] ?? d.name;
+  const dir = PIN_DIRECTIONS[d.id] ?? 'top';
+  void narrow;
   return L.divIcon({
     className: '',
-    html: `<div class="pin-label${narrow ? ' short' : ''}">${escapeHtml(d.icon)} ${escapeHtml(d.name)}</div>`,
-    iconSize: undefined,
-    iconAnchor: [30, 12],
+    html: `<div class="map-pin dir-${dir}" title="${escapeHtml(d.name)}"><span class="map-pin-dot">${escapeHtml(d.icon)}</span><span class="map-pin-label">${escapeHtml(label)}</span></div>`,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
   });
 }
 
@@ -44,7 +68,7 @@ export default function TripMap({ destinations, focusId, onTileError, onTileOk }
     if (!el || mapRef.current) return;
 
     const narrow = window.innerWidth < 560;
-    const map = L.map(el, { scrollWheelZoom: false, tapTolerance: 24 }).setView([18.9, 105.2], 9);
+    const map = L.map(el, { scrollWheelZoom: false, tapTolerance: 24 }).setView(narrow ? [18.95, 105.05] : [18.9, 105.2], narrow ? 8 : 9);
 
     const basic = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -79,9 +103,16 @@ export default function TripMap({ destinations, focusId, onTileError, onTileOk }
     map.on('focus', () => map.scrollWheelZoom.enable());
     map.on('blur', () => map.scrollWheelZoom.disable());
 
-    L.marker(VINH)
+    L.circleMarker(VINH, {
+      radius: 6,
+      color: '#1d1a16',
+      weight: 2,
+      fillColor: '#9a3b26',
+      fillOpacity: 1,
+    })
       .addTo(map)
-      .bindPopup('<h3>TP. Vinh</h3><p>Cửa ngõ của chuyến đi — các ghim là điểm đến trong sổ tay này.</p>');
+      .bindPopup('<h3>TP. Vinh</h3><p>Mốc tham chiếu cho các quãng đường trong sổ tay. Các ghim còn lại là điểm đến.</p>')
+      .bindTooltip('TP. Vinh', { permanent: false, direction: 'top', offset: [0, -10], opacity: 0.95 });
 
     mapRef.current = map;
     // Thu hẹp: chỉ tạo bản đồ một lần, destinations/focus xử lý ở effect dưới.

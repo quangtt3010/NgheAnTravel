@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import ChapterHead from '../../components/layout/ChapterHead';
 import DestinationCard from './components/DestinationCard';
 import TripMap from '../../components/map/TripMap';
-import BookingForm from '../../components/forms/BookingForm';
+import FeedbackForm from '../../components/forms/FeedbackForm';
 import ContactForm from '../../components/forms/ContactForm';
 import { fetchAllDestinations, fetchDestinations, fetchFoods, fetchItineraries, fetchRegions } from '../../api/client';
 import { FALLBACK_DESTINATIONS, FALLBACK_FOODS, FALLBACK_ITINERARIES, FALLBACK_REGIONS } from '../../data/fallback';
+import { COVER_IMAGE } from '../../data/images';
 import type { Destination, Food, ItineraryDay } from '../../types';
 import { useBackendStatus } from '../../hooks/useBackendStatus';
 import { CHECKLIST, NAV_LINKS } from './content';
@@ -95,7 +96,7 @@ export default function HomePage() {
     setSelectedDestinationId(id);
     document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
     window.setTimeout(() => {
-      document.querySelector<HTMLInputElement>('#bookingForm input[name="name"]')?.focus();
+      document.querySelector<HTMLInputElement>('#feedbackForm input[name="name"]')?.focus();
     }, 450);
   }, []);
 
@@ -124,22 +125,10 @@ export default function HomePage() {
               </a>
             ))}
           </nav>
-          <span className="cover-issue">
-            Số 01 — Mùa biển 2026
-            <br />
-            TP. Vinh, Nghệ An
-          </span>
         </div>
         <figure className="cover-photo">
-          <img
-            src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1800&q=80"
-            alt="Bãi biển buổi sớm"
-            loading="eager"
-          />
-          <figcaption>
-            Ảnh biển minh hoạ (Unsplash) — chưa phải ảnh chụp tại Cửa Lò. Khi có ảnh thật của đội biên tập sẽ thay ngay tại
-            vị trí này.
-          </figcaption>
+          <img src={COVER_IMAGE.src} alt={COVER_IMAGE.alt} loading="eager" />
+          <figcaption>{COVER_IMAGE.credit}</figcaption>
         </figure>
         <div className="cover-title">
           <p className="kicker">Nghệ An, không phải để “check-in cho đủ”</p>
@@ -156,13 +145,24 @@ export default function HomePage() {
         </div>
       </header>
 
+      <div className="sticky-nav" aria-label="Điều hướng nhanh khi cuộn trang">
+        <span className="sticky-brand">NgheAnTravel</span>
+        <nav className="sticky-links">
+          {NAV_LINKS.map((link) => (
+            <a key={link.href} href={link.href}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+
       <main>
         {backendDown && (
           <div className="backend-banner" role="alert">
-            <strong>Chưa kết nối được máy chủ lưu dữ liệu.</strong>
+            <strong>Chưa kết nối được máy chủ dữ liệu.</strong>
             <span>
-              Trang vẫn đọc được bằng dữ liệu dự phòng, nhưng danh sách điểm đến, bản đồ và form đặt chỗ cần backend chạy ở
-              cổng 3000. Hãy mở thư mục <code>backend/</code>, chạy <code>node server.js</code>, rồi tải lại trang (Ctrl+F5).
+              Trang vẫn đọc được bằng dữ liệu dự phòng, nhưng danh sách điểm đến, bản đồ và form góp ý tạm chưa cập nhật được.
+              Vui lòng thử lại sau ít phút, hoặc tải lại trang (Ctrl+F5).
             </span>
           </div>
         )}
@@ -185,8 +185,8 @@ export default function HomePage() {
         <section className="chapter" id="diem-den">
           <ChapterHead no="01" title="Sáu điểm đến, chia theo cụm đường đi">
             <p>
-              Nghệ An rộng theo cả hai chiều Đông–Tây lẫn Nam–Bắc. Gom sai cụm là chạy xe hết ngày. Dưới đây tải trực tiếp
-              từ máy chủ — gõ tìm hoặc chọn khu vực để lọc:
+              Nghệ An rộng theo cả hai chiều Đông–Tây lẫn Nam–Bắc. Gom sai cụm là chạy xe hết ngày. Gõ tìm hoặc chọn khu
+              vực để lọc — danh sách luôn lấy từ dữ liệu mới nhất ở máy chủ:
             </p>
           </ChapterHead>
           <div className="filters">
@@ -214,7 +214,7 @@ export default function HomePage() {
           </div>
           <div id="dest-grid" className="dest-list">
             {loading ? (
-              <p className="loading">Đang tải danh sách từ máy chủ… (nhớ bật backend ở cổng 3000 nhé)</p>
+              <p className="loading">Đang tải danh sách điểm đến…</p>
             ) : destinations.length === 0 ? (
               <p>Không có điểm đến nào khớp bộ lọc. Thử từ khóa khác nhé.</p>
             ) : (
@@ -231,8 +231,8 @@ export default function HomePage() {
             )}
           </div>
           <p className="footnote-note">
-            Ghi chú bên lề: danh sách trên lấy từ API, sửa dữ liệu ở backend là trang tự cập nhật — không cần sửa giao diện.
-            {usingFallback ? ' Hiện đang hiển thị dữ liệu dự phòng vì backend chưa chạy.' : ''}
+            Danh sách trên luôn được tải từ dữ liệu mới nhất; khi nội dung điểm đến thay đổi, trang tự cập nhật theo.
+            {usingFallback ? ' Hiện đang hiển thị dữ liệu dự phòng trong lúc chờ kết nối lại.' : ''}
           </p>
         </section>
 
@@ -313,21 +313,20 @@ export default function HomePage() {
             </p>
           )}
           <p className="map-note">
-            Nền bản đồ: OpenStreetMap (miễn phí, không cần API key) qua thư viện Leaflet. Ghim được vẽ từ chính danh sách điểm
-            đến mà backend trả về — thêm điểm mới ở backend là bản đồ tự có thêm ghim.
+            Nền bản đồ: OpenStreetMap qua thư viện Leaflet (miễn phí, không cần khoá bản quyền). Mỗi ghim là một điểm đến trong sổ tay này — bấm vào ghim để xem ghi chú chi tiết của điểm đó.
           </p>
         </section>
 
         <section className="chapter" id="booking">
-          <ChapterHead no="06" title="Gửi một dòng cho người tổ chức">
+          <ChapterHead no="06" title="Chia sẻ trải nghiệm của bạn">
             <p>
-              Điền form bên dưới — thông tin được lưu vào cơ sở dữ liệu SQLite của backend. Người tổ chức sẽ liên hệ lại qua
-              email/số điện thoại bạn để: xác nhận lịch trống, báo giá cuối cùng và việc cọc (nếu có).{' '}
-              <b>Chưa thu tiền qua web.</b> Chưa nhận được phản hồi sau 24 giờ làm việc, hãy gửi lại form hoặc nhắn qua mục
-              “Hỏi thêm một câu” ở dưới.
+              NgheAnTravel là sổ tay hướng dẫn đi Nghệ An — trang này chỉ chia sẻ kinh nghiệm đường đi, lịch trình và
+              món ngon, không bán tour hay đứng ra đặt chỗ hộ. Nếu bạn đã từng đến một điểm trong danh sách, hãy để lại góp ý
+              thật: điểm đến đó có đẹp như mô tả không, đường vào thế nào, giá cả ra sao, mùa nào hợp nhất. Góp ý của bạn
+              sẽ được biên tập đối chiếu rồi bổ sung vào sổ tay cho người đi sau.
             </p>
           </ChapterHead>
-          <BookingForm
+          <FeedbackForm
             destinations={allDestinations}
             selectedDestinationId={selectedDestinationId}
             onSelectDestination={setSelectedDestinationId}
@@ -378,7 +377,7 @@ export default function HomePage() {
             <div>
               <h3>Chưa kiểm chứng được</h3>
               <ul>
-                <li>Ảnh bìa hiện là ảnh biển minh hoạ (Unsplash), chưa phải ảnh chụp tại Cửa Lò.</li>
+                <li>Ảnh bìa là ảnh bãi biển Cửa Lò ban ngày (ảnh: Wikimedia Commons, CC BY-SA). Ảnh từng điểm đến ghi rõ nguồn ngay dưới ảnh; hai điểm là Lan Châu và Quỳnh Lưu hiện dùng ảnh biển minh hoạ từ Unsplash vì chưa có ảnh chụp tại chỗ đủ rõ trong kho ảnh mở, và chú thích dưới ảnh có nói rõ điều đó.</li>
                 <li>Chưa có đánh giá thật của khách đã đi, chưa có số liệu khảo sát độc lập.</li>
                 <li>
                   Thông tin thời tiết, mực nước sông, tình trạng đường miền Tây biến động theo ngày — xem dự báo thời tiết và
@@ -413,36 +412,32 @@ export default function HomePage() {
       </main>
 
       <footer className="colophon">
-        <p>
-          <b>NgheAnTravel</b>
+        <p className="colophon-brand">
+          <b>NgheAnTravel</b> — sổ tay đi Nghệ An chậm rãi, đi cho đáng.
         </p>
         <p>
-          Frontend React + TypeScript (Vite) trong thư mục <code>frontend/</code>, gọi API backend ở cổng 3000. Ảnh bìa hiện
-          là ảnh biển minh hoạ từ Unsplash, chưa phải ảnh chụp tại Nghệ An. Không quảng cáo, không thu tiền qua web — form chỉ
-          ghi nhận yêu cầu để người tổ chức liên hệ lại.
+          Trang này chỉ chia sẻ kinh nghiệm đường đi, lịch trình và món ngon — không quảng cáo, không bán tour, không thu
+          tiền qua web. Bạn có thể gửi góp ý về từng điểm đến hoặc hỏi thêm một câu ở mục 06 phía trên.
         </p>
         <p>
           Nguồn tham chiếu:{' '}
           <a href="https://www.nghean.gov.vn/" target="_blank" rel="noopener noreferrer">
-            Cổng TTĐT tỉnh Nghệ An
+            Cổng thông tin điện tử tỉnh Nghệ An
           </a>{' '}
           ·{' '}
           <a href="https://vietnamtourism.gov.vn/" target="_blank" rel="noopener noreferrer">
-            Tổng cục Du lịch Quốc gia
+            Tổng cục Du lịch Quốc gia Việt Nam
           </a>{' '}
-          ·{' '}
-          <a href="https://router.project-osrm.org/" target="_blank" rel="noopener noreferrer">
-            OSRM/OpenStreetMap
-          </a>{' '}
-          (đo quãng đường). Ảnh bìa: Unsplash (minh hoạ).
+          · Bản đồ và quãng đường theo OpenStreetMap/OSRM.
         </p>
-        <p>Liên hệ dự án: gửi qua form “Hỏi thêm một câu” ở trên — hiện chưa công bố hotline cố định.</p>
-        <p>
+        <p className="colophon-links">
+          <a href="#diem-den">Điểm đến</a> · <a href="#lich-trinh">Lịch trình</a> · <a href="#am-thuc">Ăn uống</a> ·{' '}
+          <a href="#ban-do">Bản đồ</a> · <a href="#booking">Góp ý</a> ·{' '}
           <a href="#" onClick={scrollToTop}>
             ↑ Đọc lại từ đầu
           </a>
         </p>
-        <p className="copyright">© 2026 QLN_Group. Bảo lưu mọi quyền.</p>
+        <p className="copyright">© 2026 NgheAnTravel. Mọi nội dung được biên tập để chia sẻ kinh nghiệm đi lại.</p>
       </footer>
     </>
   );

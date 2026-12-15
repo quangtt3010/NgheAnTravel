@@ -8,7 +8,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.68;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;font-kerning:normal;font-feature-settings:"kern" 1, "liga" 1}
+body{margin:0;background-color:#efe7d3;background-image:linear-gradient(rgba(247,242,231,.82),rgba(247,242,231,.88)),url('/images/pu-mat-river.jpg');background-size:cover;background-position:center top;background-attachment:fixed;background-repeat:no-repeat;color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.68;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;font-kerning:normal;font-feature-settings:"kern" 1, "liga" 1}
 .cover-title h1,.chapter-head h2,.dest-item h3,.journal time,.menu-list h3,.checklist h3,summary{hyphens:auto}
 img{max-width:100%;display:block}
 a{color:var(--accent)}
@@ -53,7 +53,10 @@ main{max-width:1080px;margin:0 auto;padding:0 22px}
 .dest-list{display:flex;flex-direction:column}
 .dest-item{display:grid;grid-template-columns:130px 1fr;gap:22px;padding:22px 0;border-bottom:1px dashed var(--line-dark)}
 .dest-item:first-child{border-top:1px solid var(--line)}
+.dest-figure{margin:0}
+.dest-figure figcaption{font-size:.72rem;color:var(--muted);font-style:italic;margin-top:5px;line-height:1.35}
 .dest-thumb{font-size:2.2rem;background:var(--paper2);border:1px solid var(--line);height:110px;display:flex;align-items:center;justify-content:center}
+img.dest-thumb{width:100%;object-fit:cover}
 .dest-item h3{font-family:var(--sans);font-weight:700;font-size:1.38rem;line-height:1.25;margin:0 0 6px}
 .dest-meta{font-size:.85rem;color:var(--accent);font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
 .dest-item p{margin:0 0 8px;color:#3a352d}
@@ -101,8 +104,12 @@ main{max-width:1080px;margin:0 auto;padding:0 22px}
 details{border-bottom:1px solid var(--line);padding:12px 2px}
 summary{cursor:pointer;font-family:var(--sans);font-weight:700;font-size:1.08rem}
 details p{color:var(--muted);margin:8px 0 4px;max-width:720px}
-.colophon{max-width:1080px;margin:60px auto 0;padding:26px 22px 40px;border-top:3px double var(--ink);color:var(--muted);font-size:.92rem}
+.colophon{max-width:1080px;margin:60px auto 0;padding:26px 22px 40px;border-top:3px double var(--ink);color:var(--muted);font-size:.92rem;line-height:1.65}
 .colophon b{color:var(--ink)}
+.colophon .colophon-brand{color:var(--ink);font-size:1rem}
+.colophon .colophon-links a{color:var(--accent);text-decoration:none;font-weight:600}
+.colophon .colophon-links a:hover{text-decoration:underline}
+.colophon .copyright{margin-top:14px;font-size:.85rem}
 .colophon code{background:#efe7d3;padding:1px 6px;border-radius:3px}
 
 /* ---------- Bản đồ ---------- */
@@ -111,7 +118,17 @@ details p{color:var(--muted);margin:8px 0 4px;max-width:720px}
 .leaflet-popup-content{font-family:var(--sans);font-size:.95rem;line-height:1.5}
 .leaflet-popup-content h3{font-family:var(--sans);margin:0 0 4px;font-size:1.1rem}
 .leaflet-popup-content p{margin:4px 0}
-.pin-label{background:var(--paper2);border:1.5px solid var(--ink);padding:1px 7px;font-family:var(--sans);font-weight:700;font-size:.8rem;box-shadow:2px 2px 0 rgba(29,26,22,.25)}
+.pin-label{background:var(--paper2);border:1.5px solid var(--ink);padding:2px 8px;font-family:var(--sans);font-weight:700;font-size:.78rem;box-shadow:2px 2px 0 rgba(29,26,22,.25);white-space:nowrap;border-radius:999px}
+/* ---------- Ghim bản đồ: chấm tròn + nhãn theo hướng, không đè nhãn nền ---------- */
+.map-pin{position:relative;width:0;height:0;pointer-events:auto}
+.map-pin-dot{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:var(--paper2);border:1.8px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1;box-shadow:1px 1px 0 rgba(29,26,22,.35)}
+.map-pin-label{position:absolute;background:rgba(255,253,247,.94);border:1.2px solid var(--ink);padding:1px 7px;font-family:var(--sans);font-weight:700;font-size:.74rem;line-height:1.35;color:var(--ink);white-space:nowrap;border-radius:999px;box-shadow:1px 1px 0 rgba(29,26,22,.25)}
+.map-pin.dir-right .map-pin-label{left:15px;top:-9px}
+.map-pin.dir-left .map-pin-label{right:15px;top:-9px}
+.map-pin.dir-top .map-pin-label{left:50%;transform:translateX(-50%);bottom:14px}
+.map-pin.dir-bottom .map-pin-label{left:50%;transform:translateX(-50%);top:14px}
+.leaflet-tooltip.map-tip{background:var(--paper2);border:1.2px solid var(--ink);color:var(--ink);font-family:var(--sans);font-weight:700;font-size:.78rem;border-radius:999px;box-shadow:1px 1px 0 rgba(29,26,22,.25)}
+.leaflet-tooltip.map-tip:before{display:none}
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .backend-banner{background:#f7e3c3;border:1.5px solid #9a3b26;color:#3a2415;padding:14px 18px;margin:22px 0 0}
@@ -119,6 +136,43 @@ details p{color:var(--muted);margin:8px 0 4px;max-width:720px}
 .dest-item.is-selected{background:#f1e8cf;outline:2px solid var(--accent);outline-offset:-2px;padding-left:12px;padding-right:12px}
 .dest-price{color:#3a352d}.dest-price small{display:block;color:var(--muted);font-weight:400}
 .dest-caveat{background:#f7ead0;border-left:4px solid var(--accent);padding:8px 12px}
+/* ---------- Form góp ý (làm lại giao diện) ---------- */
+.feedback-form{overflow:hidden}
+.feedback-head{align-items:center}
+.feedback-head-title{font-size:1rem}
+.feedback-head-sub{opacity:.85;font-weight:600}
+.feedback-body{padding:20px 22px 18px}
+.feedback-intro{margin:0 0 18px;background:#f4eee0;border:1px solid var(--line);border-left:4px solid var(--accent);padding:12px 14px;font-size:.93rem;line-height:1.6;color:#3a352d;border-radius:3px}
+.feedback-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.feedback-field{display:block;margin:0 0 14px}
+.feedback-field>span,.feedback-field legend{display:block;font-weight:700;font-size:.92rem;margin-bottom:6px;color:var(--ink)}
+.feedback-field em{color:var(--accent);font-style:normal}
+.feedback-field small{color:var(--muted);font-weight:400}
+.feedback-field input,.feedback-field select,.feedback-field textarea{display:block;width:100%;padding:11px 12px;border:1px solid var(--line-dark);background:#fff;font:inherit;font-weight:400;border-radius:3px;transition:border-color .15s ease, box-shadow .15s ease}
+.feedback-field textarea{resize:vertical;min-height:96px}
+.feedback-field input:focus,.feedback-field select:focus,.feedback-field textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(154,59,38,.15)}
+.feedback-ref{margin:0 0 14px}
+.feedback-rating-field{border:1px solid var(--line);background:#fbf7ec;padding:12px 14px 10px;border-radius:3px}
+.feedback-rating-field legend{padding:0 4px}
+.feedback-stars{display:flex;flex-wrap:wrap;gap:8px}
+.feedback-star{flex:1 1 108px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 6px 7px;background:#fff;border:1.5px solid var(--line-dark);border-radius:6px;cursor:pointer;font:inherit;color:var(--muted);transition:border-color .15s ease, background .15s ease, transform .1s ease}
+.feedback-star:hover{border-color:var(--accent);transform:translateY(-1px)}
+.feedback-star-icon{font-size:1.05rem;letter-spacing:.06em;color:#c9bfa8;line-height:1.1}
+.feedback-star.is-filled .feedback-star-icon{color:#b7791f}
+.feedback-star.is-active{border-color:var(--accent);background:#f7ead0;box-shadow:inset 0 0 0 1px var(--accent)}
+.feedback-star-label{font-size:.8rem;font-weight:700;color:var(--ink)}
+.feedback-rating-hint{margin:8px 0 0;font-size:.88rem;color:var(--muted)}
+.feedback-charcount{display:block;margin-top:5px;color:var(--muted);font-size:.82rem}
+.feedback-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:6px}
+.feedback-submit{margin:0!important;font-size:1rem;padding:12px 26px}
+.feedback-submit:disabled{opacity:.65;cursor:wait}
+.feedback-result{margin:0;font-weight:600}
+.feedback-result.is-ok{color:var(--sea)}
+.feedback-result.is-error{color:var(--accent)}
+.feedback-form .booking-contact-note{margin:16px 0 0}
+@media(max-width:640px){.feedback-grid{grid-template-columns:1fr}.feedback-body{padding:16px 16px 14px}.feedback-stars{gap:6px}.feedback-star{flex-basis:calc(50% - 6px)}}
+.booking-estimate{margin:14px 18px 0;background:#eef5ee;border-left:4px solid var(--sea);padding:10px 12px;font-size:.92rem;color:#24352a}
+.booking-contact-note{margin:12px 18px 0;color:var(--muted);font-size:.9rem}
 .review-box{margin:16px 18px 0;border:1.5px dashed var(--sea);background:#eef5ee;padding:12px 16px}
 .review-title{font-weight:700;margin:0 0 4px;color:var(--sea)}
 #booking-review-text{margin:0}
@@ -133,14 +187,32 @@ details p{color:var(--muted);margin:8px 0 4px;max-width:720px}
 .dest-item p,.dest-item li{overflow-wrap:break-word}
 .menu-list h3{overflow-wrap:break-word}
 
+/* ---------- Thanh điều hướng dính khi cuộn ---------- */
+.sticky-nav{position:sticky;top:0;z-index:900;display:flex;align-items:center;gap:16px;max-width:1080px;margin:0 auto;padding:9px 22px;background:rgba(247,242,231,.97);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.sticky-nav::-webkit-scrollbar{display:none}
+.sticky-brand{font-weight:800;text-transform:uppercase;letter-spacing:.03em;font-size:.85rem;color:var(--accent);flex:none}
+.sticky-links{display:flex;gap:16px}
+.sticky-links a{color:var(--ink);text-decoration:none;font-size:.9rem;font-weight:600;flex:none}
+.sticky-links a:hover{color:var(--accent)}
+
 @media(max-width:640px){
+  body{background-attachment:scroll;background-position:center top}
+  .cover{padding-top:14px}
+  .cover-top{gap:8px;padding-bottom:10px}
+  .masthead{font-size:1.05rem;line-height:1.15}
+  .cover-nav{gap:10px 14px;padding-top:0}
+  .cover-nav a{font-size:.84rem;padding:2px 0}
+  .cover-issue{font-size:.75rem}
   .cover-title h1{font-size:clamp(2.1rem,10vw,3rem)}
   .chapter-head{gap:14px}
   .chapter-head .no{font-size:1.8rem;min-width:46px}
   #map{height:360px}
-  .cover-photo img{height:260px}
+  .cover-photo img{height:240px}
   .dest-item{grid-template-columns:1fr}
-  .dest-thumb{height:80px}
+  .dest-thumb{height:180px}
   .chapter-head .no{font-size:2.1rem;padding-right:12px}
   .cover-issue{text-align:left}
+  .sticky-nav{padding:8px 14px;gap:12px}
+  .sticky-links{gap:12px}
+  .sticky-links a{font-size:.85rem}
 }

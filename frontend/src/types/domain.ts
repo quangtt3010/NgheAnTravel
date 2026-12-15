@@ -69,4 +69,8 @@ export interface ContactMessage {
   name: string;
   email: string;
   message: string;
+  destinationId?: string;
+  rating?: number;
+  travelDate?: string;
+  wouldReturn?: string;
 }

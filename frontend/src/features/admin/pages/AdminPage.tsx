@@ -4,24 +4,36 @@ import {
   ApiError,
   adminLogin,
   clearAdminToken,
+  deleteAdminFeedback,
   deleteAdminMessage,
-  deleteBooking,
-  fetchAdminBookings,
+  fetchAdminFeedback,
   fetchAdminMessages,
   fetchAdminStats,
   getAdminToken,
   setAdminToken,
-  updateBookingStatus,
 } from '../../../api/client';
-import type { AdminStats, Booking, BookingStatus, ContactMessage } from '../../../types';
+import type { AdminStats, ContactMessage } from '../../../types';
 import { formatDateTime } from '../../../utils/format';
 
-const STATUS_LABEL: Record<BookingStatus, string> = {
-  pending: 'Chờ xác nhận',
-  confirmed: 'Đã xác nhận',
-  done: 'Hoàn thành',
-  cancelled: 'Đã hủy',
+const WOULD_RETURN_LABEL: Record<string, string> = {
+  yes: 'Muốn quay lại',
+  maybe: 'Có thể quay lại',
+  no: 'Không quay lại',
 };
+
+const DESTINATION_LABEL: Record<string, string> = {
+  'cua-lo': 'Bãi biển Cửa Lò',
+  'lan-chau': 'Đảo Lan Châu',
+  'kim-lien': 'Làng Sen – Kim Liên',
+  'pu-mat': 'Vườn quốc gia Pù Mát',
+  'con-cuong': 'Con Cuông & sông Giăng',
+  'quynh-luu': 'Quỳnh Lưu – Hoàng Mai',
+};
+
+function destinationLabel(id?: string): string {
+  if (!id) return '—';
+  return DESTINATION_LABEL[id] ?? id;
+}
 
 export default function AdminPage() {
   const [token, setTokenState] = useState<string>(() => getAdminToken());
@@ -31,7 +43,7 @@ export default function AdminPage() {
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [stats, setStats] = useState<AdminStats | null>(null);
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [feedback, setFeedback] = useState<ContactMessage[]>([]);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [error, setError] = useState('');
 
@@ -39,7 +51,7 @@ export default function AdminPage() {
     clearAdminToken();
     setTokenState('');
     setStats(null);
-    setBookings([]);
+    setFeedback([]);
     setMessages([]);
     setPassword('');
   }, []);
@@ -47,9 +59,9 @@ export default function AdminPage() {
   const loadAll = useCallback(async () => {
     setError('');
     try {
-      const [s, b, m] = await Promise.all([fetchAdminStats(), fetchAdminBookings(), fetchAdminMessages()]);
+      const [s, fb, m] = await Promise.all([fetchAdminStats(), fetchAdminFeedback(), fetchAdminMessages()]);
       setStats(s);
-      setBookings(b);
+      setFeedback(fb);
       setMessages(m);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -81,22 +93,13 @@ export default function AdminPage() {
     }
   };
 
-  const handleStatus = async (id: string, status: BookingStatus): Promise<void> => {
+  const handleDeleteFeedback = async (id: string): Promise<void> => {
+    if (!window.confirm('Xóa góp ý này khỏi database?')) return;
     try {
-      await updateBookingStatus(id, status);
+      await deleteAdminFeedback(id);
       await loadAll();
     } catch (err) {
-      setError(err instanceof ApiError ? err.errors.join(' • ') : 'Không cập nhật được trạng thái.');
-    }
-  };
-
-  const handleDeleteBooking = async (id: string): Promise<void> => {
-    if (!window.confirm('Xóa đơn này khỏi database?')) return;
-    try {
-      await deleteBooking(id);
-      await loadAll();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.errors.join(' • ') : 'Không xóa được đơn.');
+      setError(err instanceof ApiError ? err.errors.join(' • ') : 'Không xóa được góp ý.');
     }
   };
 
@@ -114,11 +117,6 @@ export default function AdminPage() {
     return (
       <div className="admin-login-card">
         <h2>🔐 Đăng nhập quản trị</h2>
-        <p style={{ color: 'var(--muted)' }}>
-          Mặc định demo: <code>admin</code> / <code>nghean123</code>
-          <br />
-          Đổi mật khẩu bằng biến môi trường <code>ADMIN_PASS</code> trước khi chạy.
-        </p>
         <form onSubmit={handleLogin}>
           <label>
             Tài khoản
@@ -168,81 +166,63 @@ export default function AdminPage() {
 
       <div className="admin-stat-row">
         <div className="admin-stat">
-          <strong>{stats?.bookings ?? '…'}</strong>Tổng đơn đặt tour
+          <strong>{stats?.feedback ?? '…'}</strong>Góp ý về điểm đến
         </div>
         <div className="admin-stat">
-          <strong>{stats?.pending ?? '…'}</strong>Đơn chờ xác nhận
-        </div>
-        <div className="admin-stat">
-          <strong>{stats?.messages ?? '…'}</strong>Tin nhắn liên hệ
+          <strong>{stats?.messages ?? '…'}</strong>Câu hỏi của độc giả
         </div>
       </div>
 
-      <h2>Đơn đặt tour</h2>
+      <h2>Góp ý về khu du lịch</h2>
       <div className="admin-table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Khách</th>
+              <th>Người góp ý</th>
               <th>Điểm đến</th>
-              <th>Ngày đi / số khách</th>
-              <th>Trạng thái</th>
+              <th>Trải nghiệm</th>
+              <th>Nội dung góp ý</th>
               <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
-            {bookings.length === 0 ? (
+            {feedback.length === 0 ? (
               <tr>
-                <td colSpan={5}>Chưa có đơn đặt tour nào.</td>
+                <td colSpan={5}>Chưa có góp ý nào.</td>
               </tr>
             ) : (
-              bookings.map((b) => (
-                <tr key={b.id}>
+              feedback.map((f) => (
+                <tr key={f.id}>
                   <td>
-                    <strong>{b.name}</strong>
+                    <strong>{f.name}</strong>
                     <br />
-                    {b.email}
-                    {b.phone ? (
+                    {f.email}
+                    <br />
+                    <small>{formatDateTime(f.createdAt)}</small>
+                  </td>
+                  <td>
+                    <strong>{destinationLabel(f.destinationId)}</strong>
+                  </td>
+                  <td>
+                    {f.rating ? f.rating + ' sao' : ''}
+                    {f.travelDate ? (
                       <>
                         <br />
-                        SĐT: {b.phone}
+                        Đi tháng {f.travelDate}
                       </>
                     ) : null}
-                    {b.note ? (
+                    {f.wouldReturn ? (
                       <>
                         <br />
-                        <em>{b.note}</em>
+                        {WOULD_RETURN_LABEL[f.wouldReturn] ?? f.wouldReturn}
                       </>
                     ) : null}
-                    <br />
-                    <small>{formatDateTime(b.createdAt)}</small>
                   </td>
+                  <td>{f.message}</td>
                   <td>
-                    {b.destinationId}
-                    <br />
-                    <small>Mã: {b.id}</small>
-                  </td>
-                  <td>
-                    {b.date} • {b.guests} khách
-                  </td>
-                  <td>
-                    <span className={`admin-badge b-${b.status}`}>{STATUS_LABEL[b.status] ?? b.status}</span>
-                  </td>
-                  <td>
-                    <div className="admin-row-actions">
-                      <button type="button" onClick={() => void handleStatus(b.id, 'confirmed')}>
-                        Xác nhận
-                      </button>
-                      <button type="button" onClick={() => void handleStatus(b.id, 'done')}>
-                        Hoàn thành
-                      </button>
-                      <button type="button" onClick={() => void handleStatus(b.id, 'cancelled')}>
-                        Hủy
-                      </button>
-                      <button type="button" onClick={() => void handleDeleteBooking(b.id)}>
-                        Xóa
-                      </button>
-                    </div>
+                    <button type="button" onClick={() => void handleDeleteFeedback(f.id)}>
+                      Xóa
+                    </button>
                   </td>
                 </tr>
               ))
